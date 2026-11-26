@@ -13,9 +13,9 @@ pt_nudge.py — 종국이(GYM종국) '보고 독촉' 톡 (2026-10-06 신설)
 
 언제 (기본 cron, scripts/setup-briefing-cron.sh 가 등록):
   10:00  morning  아침 식단 (+ 수면·체중이 없으면 같이 물음)
-  13:30  lunch    점심 식단
-  18:30  workout  오늘 운동
-  20:30  final    21시 브리핑 전 마지막 경고 — 빠진 것 전부
+  13:30  lunch    ⛔ 2026-11-26 중단(형준 요청: 낮 식사·운동 독촉 금지) — 불러도 아무 말 안 함
+  18:30  workout  ⛔ 2026-11-26 중단(같은 이유)
+  20:30  final    21시 브리핑 전 마지막 경고 — 저녁만 확인(운동·낮 식사는 안 물음)
 
 '기록이 있다'의 판단 (둘 중 하나라도 있으면 OK → 독촉 안 함):
   ① PT DB(~/pt_data/pt.db) — 종국이가 대화에서 뽑아 저장한 운동/식단/컨디션
@@ -26,7 +26,7 @@ pt_nudge.py — 종국이(GYM종국) '보고 독촉' 톡 (2026-10-06 신설)
   • 오늘 이미 독촉했는데 그 뒤로도 답이 없으면 → 한 단계 세게
   • 하루 종일 아무 보고도 없으면 → 마지막 경고는 가장 세게
   • 며칠째 기록이 없으면 → 앞에 "N일째 기록 없음" 을 붙임
-  • 오늘 "아프다/병원/몸살/부상" 이라고 했으면 운동 독촉은 안 함(힘든 것 ≠ 아픈 것)
+  • 운동·점심 독촉은 2026-11-26 부터 아예 안 함(형준 요청)
   • 오늘 "잔소리 쉬어/그만" 이라고 했으면 그날은 독촉 안 함
 
 사용:
@@ -202,7 +202,7 @@ FINAL = [
     ["형준아. 30분 뒤 브리핑이야. {missing} 아직이다. 했으면 올리고, 안 했으면 지금 해 ㅎ 변명 말고.",
      "오늘 독촉 그냥 넘겼지? ㅎ {missing}. 30분 남았다. 지금 올려."],
     ["형준아. 오늘 하루 종일 아무 보고가 없다. 살아있지? ㅎ 혼내려는 거 아니야. "
-     "운동이든 밥이든 한 줄이면 돼. 지금.",
+     "저녁 뭐 먹었는지 한 줄이면 돼. 지금.",
      "오늘 보고 0건이다 ㅎ 늘 컨디션 좋은 사람은 없어. 그래도 한 줄은 올리고 자. "
      "건강한 아빠가 최고의 아빠야 ㅎ"],
 ]
@@ -223,6 +223,10 @@ def build(slot, st, ignored, gone_days, now):
             body = pb.pick(MORNING[level], day)
             if not st["vital"]:
                 body += "\n" + VITAL_ASK
+    elif slot in ("lunch", "workout"):
+        # ⛔ 2026-11-26 형준 요청 "낮에 먹은 거랑 운동 내용 보고하라고 재촉하지 마"
+        #    → 점심·운동 독촉은 보내지 않는다(cron 이 남아 있어도 아무 말 안 함).
+        return None
     elif slot == "lunch":
         if meals["점심"]:
             return None
@@ -236,12 +240,9 @@ def build(slot, st, ignored, gone_days, now):
             return None          # 아프다고 한 날은 운동 독촉 안 함
         body = pb.pick(WORKOUT[level], day, 1)
     else:   # final
+        # 2026-11-26: 운동·낮 식사(점심 등)는 묻지 않는다 → 저녁만 확인
         missing = []
-        if not st["workout"] and not st["sick"]:
-            missing.append("운동")
-        if not st["any_diet"]:
-            missing.append("오늘 먹은 거")
-        elif not meals["저녁"]:
+        if not meals["저녁"]:
             missing.append("저녁")
         if not missing:
             return None
