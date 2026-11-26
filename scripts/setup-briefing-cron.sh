@@ -5,7 +5,7 @@
 # 서버 crontab 에 아래 두 잡을 등록합니다. 여러 번 실행해도 중복되지 않습니다.
 #   • 데일리 브리핑: 매일 21:00 (KST)  → pt_briefing.py daily
 #   • 주간 브리핑:   일요일 20:00 (KST) → pt_briefing.py weekly
-#   • 보고 독촉 톡:  10:00 아침 / 20:30 마지막 경고(저녁만) — 점심·운동 독촉은 2026-11-26 끔 → pt_nudge.py
+#   • 보고 독촉 톡:  ⛔ 2026-11-26 전부 끔 (pt_nudge.py 는 남겨 둠, 등록 안 함) → pt_nudge.py
 #                    (2026-10-06 신설. 기록이 이미 있으면 아무것도 안 보냄. 끄려면 .env 에 PT_NUDGE=off)
 # 각 잡은 DB(briefings 테이블)에 저장 → PT 웹 대시보드에 표시 + 슬랙(keepgoing) 전송.
 #
@@ -61,15 +61,13 @@ filtered="$(printf '%s\n' "$current" | grep -vF "$TAG_DAILY" | grep -vF "$TAG_WE
   printf '%s\n' "$filtered" | sed '/^$/d'
   printf '%s\n' "$LINE_DAILY"
   printf '%s\n' "$LINE_WEEKLY"
-  nudge_line "$NUDGE_MORNING" morning; echo
-  # 점심(lunch)·운동(workout) 독촉은 2026-11-26 형준 요청으로 등록 안 함
-  nudge_line "$NUDGE_FINAL" final; echo
+  # 독촉 톡(pt_nudge.py)은 2026-11-26 형준 요청으로 전부 끔 → 등록 안 함(기존 줄은 위에서 지워짐)
 } | crontab -
 
 echo "[setup] 브리핑 cron 등록 완료:"
 echo "  daily : $LINE_DAILY"
 echo "  weekly: $LINE_WEEKLY"
-echo "  nudge : 아침 $NUDGE_MORNING / 마지막(저녁만) $NUDGE_FINAL  (점심·운동 독촉은 끔)"
+echo "  nudge : 꺼짐 (2026-11-26 사용자 요청)"
 echo
 echo "[setup] 확인:  crontab -l"
 echo "[setup] 로그 :  $LOGFILE"
